@@ -121,12 +121,14 @@ export function FaceCamera({ onCapture, disabled = false }: FaceCameraProps) {
   return (
     <div className="space-y-3">
       <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950 dark:border-zinc-800">
+        {/* Some browsers mirror the user-facing preview; flip it back so the
+            preview matches the captured frame (capture reads the raw stream). */}
         <video
           ref={videoRef}
           playsInline
           muted
           aria-label="Camera preview"
-          className={`size-full object-cover ${status === "active" ? "" : "hidden"}`}
+          className={`size-full -scale-x-100 object-cover ${status === "active" ? "" : "hidden"}`}
         />
         {status !== "active" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
