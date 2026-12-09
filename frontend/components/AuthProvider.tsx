@@ -14,6 +14,7 @@ import {
   type User,
   getCurrentUser,
   loginUser,
+  loginWithFace as loginWithFaceRequest,
   registerUser,
 } from "@/services/api";
 import { clearToken, readToken, writeToken } from "@/lib/session";
@@ -23,6 +24,7 @@ type AuthContextValue = {
   token: string | null;
   ready: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginWithFace: (email: string, image: File) => Promise<void>;
   register: (email: string, password: string) => Promise<void>;
   logout: () => void;
 };
@@ -88,6 +90,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [applyAuth],
   );
 
+  const loginWithFace = useCallback(
+    async (email: string, image: File) => {
+      applyAuth(await loginWithFaceRequest(email, image));
+    },
+    [applyAuth],
+  );
+
   const logout = useCallback(() => {
     clearToken();
     setToken(null);
@@ -95,8 +104,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, token, ready, login, register, logout }),
-    [user, token, ready, login, register, logout],
+    () => ({ user, token, ready, login, loginWithFace, register, logout }),
+    [user, token, ready, login, loginWithFace, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

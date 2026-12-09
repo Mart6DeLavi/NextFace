@@ -1,25 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/AuthProvider";
 import { errorMessage } from "@/lib/errors";
+import { formatDate } from "@/lib/format";
 import { type FaceProfileStatus, getFaceProfile } from "@/services/api";
-
-function formatDate(value: string | null): string {
-  if (!value) {
-    return "—";
-  }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return "—";
-  }
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
 
 export default function DashboardPage() {
   const { user, token, ready } = useAuth();
@@ -109,9 +97,17 @@ export default function DashboardPage() {
         </section>
 
         <section className="rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            Face profile
-          </h2>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              Face profile
+            </h2>
+            <Link
+              href="/settings"
+              className="text-xs font-medium text-indigo-600 transition-colors hover:text-indigo-500 dark:text-indigo-400"
+            >
+              Manage
+            </Link>
+          </div>
 
           {profileLoading ? (
             <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">

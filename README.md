@@ -198,9 +198,15 @@ Pages:
 | Route | Description |
 |---|---|
 | `/` | Landing page with links to registration and login |
-| `/login` | Email and password sign-in |
+| `/login` | Sign-in with a password or with a captured face photo |
 | `/register` | Account registration |
 | `/dashboard` | Authenticated area showing the account and face profile status |
+| `/settings` | Face profile management: enroll, replace or delete the biometric profile |
+
+The face flows use the browser camera through `getUserMedia`. The browser only allows camera access
+on `localhost` or over HTTPS; permission is requested when the user presses **Start camera**. A
+single JPEG frame is captured, sent to the backend and never stored — only the derived embedding is
+kept in the database.
 
 The JWT is kept in `localStorage` for this prototype; production deployments should use
 httpOnly cookies. If `node_modules` looks much smaller than expected (iCloud Drive can offload
@@ -293,6 +299,7 @@ not protection against professional photo, video or deepfake attacks.
 
 ## Status
 
-The project is at Phase 6 (Frontend): registration, login, JWT session handling and the dashboard
-are implemented; face enrollment/login UI, profile settings and the developer portal are pending.
+The project is at Phase 6 (Frontend): registration, password and face login, JWT session handling,
+the dashboard, camera capture and face profile management in `/settings` are implemented; the
+developer portal and connected applications are pending.
 See the roadmap in [PLAN.md](PLAN.md) for the current checklist and next tasks.

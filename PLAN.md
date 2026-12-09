@@ -1150,18 +1150,25 @@ Do not mark [x] if:
 - [x] Implement registration forms.
 - [x] Implement login forms.
 - [x] Implement JWT session handling.
-- [ ] Create the Camera Component.
-- [ ] Implement camera permission acquisition.
-- [ ] Create the Face Scanner UI.
-- [ ] Implement scanning states.
-- [ ] Connect Face Enrollment.
-- [ ] Connect Face Login.
-- [~] Create the Dashboard. <sub>account + face profile status implemented; profile settings pending</sub>
-- [ ] Create Profile Settings.
+- [~] Create the Camera Component. <sub>implemented in `components/FaceCamera.tsx`; build verification pending</sub>
+- [~] Implement camera permission acquisition. <sub>getUserMedia with explicit permission and error states; browser check pending</sub>
+- [~] Create the Face Scanner UI. <sub>`components/FaceScanner.tsx` with capture preview and confirm/retake; build verification pending</sub>
+- [~] Implement scanning states. <sub>idle / requesting / active / error / captured / submitting; build verification pending</sub>
+- [~] Connect Face Enrollment. <sub>`POST /api/face/enroll` with overwrite from `/settings`; browser check pending</sub>
+- [~] Connect Face Login. <sub>face tab on `/login` calls `POST /api/face/login`; browser check pending</sub>
+- [x] Create the Dashboard. <sub>account, face profile status and link to settings</sub>
+- [~] Create Profile Settings. <sub>`/settings` enroll/replace/delete; build verification pending</sub>
 - [ ] Create Connected Applications.
 - [ ] Create the Developer Portal.
 - [~] Verify interface responsiveness. <sub>responsive layout implemented; manual cross-device check pending</sub>
-- [~] Verify error handling. <sub>API errors are shown in the auth forms and dashboard; face flows pending</sub>
+- [~] Verify error handling. <sub>API and camera permission errors are shown; manual browser check pending</sub>
+
+> Implementation note (2026-12-09): camera capture uses `getUserMedia` (localhost or HTTPS only),
+> stops the stream after a frame is captured and releases it on unmount. `FaceScanner` previews the
+> captured JPEG and sends it to the backend; `/settings` enrolls, replaces (with `overwrite=true`)
+> and deletes the face profile, and `/login` has a Face tab that requires the account email. At the
+> user's request the frontend build and lint were not run in this iteration, so these items stay
+> `[~]` until `npm run lint` / `npm run build` and a browser check pass.
 
 > Implementation note (2026-11-18): the frontend uses the Next.js App Router with a client-side
 > `AuthProvider` that stores the JWT in `localStorage` (prototype only) and restores the session via
@@ -1169,7 +1176,7 @@ Do not mark [x] if:
 > with field details; pages added: `/login`, `/register`, protected `/dashboard`; the header shows
 > the session state. Verified: `npm run lint` clean, `npm run build` succeeds (routes `/`, `/login`,
 > `/register`, `/dashboard`); running `next start` returns HTTP 200 for all four routes and the
-> dashboard shell renders. No camera or face UI yet.
+> dashboard shell renders. (Camera and face UI were added later; see the 2026-12-09 note above.)
 
 **Definition of Done:** the main features are available through the graphical interface.
 
@@ -1332,15 +1339,15 @@ The AI Developer must keep this section up to date.
 
 **Current Phase:** Phase 6 — Frontend
 
-**Last Completed Task:** Phase 6: auth UI — landing page, registration and login pages with forms, client-side JWT session handling, protected dashboard with account and face profile status
+**Last Completed Task:** Phase 6: camera component, face scanner UI, face enrollment in `/settings`, face login tab (implementation done; frontend build/lint verification deferred)
 
 **Current Task:** None
 
-**Known Issues:** The plan file is named `PLAN.md`, while section 16 refers to `PROJECT_PLAN.md`; `PLAN.md` is treated as the single source of truth. Port 8000 was occupied by an unrelated local Docker container during verification, so the face service was checked on port 8010; 8000 remains the documented default. SDK and demo-client are not created yet (Phase 7). `/api/auth/logout` is listed in the API table but is not part of the Phase 2 checklist; JWT logout is client-side until a token revocation list is needed. The match threshold (0.363) was validated only on two test portraits and needs a larger sample. Liveness is a landmark-movement demo; positive blink detection is covered by unit tests only, and head-turn thresholds were validated on perspective-warped frames rather than real recordings. Face profile replacement uses `POST /api/face/enroll?overwrite=true` rather than a separate PUT endpoint; `GET /api/face/profile` was added for enrollment status and is not listed in the section 11 API table. Face login requires the account email in addition to the image (1:1 verification, not 1:N identification); failed attempt counters are in-memory and per instance, so they reset on restart and are not shared between backend replicas; `audit_logs` maps `user_id`/`application_id` as plain UUID columns without database FK constraints. The frontend stores the JWT in `localStorage` (prototype trade-off); camera-based enrollment/login UI, profile settings, connected applications and the developer portal are not implemented yet.
+**Known Issues:** The plan file is named `PLAN.md`, while section 16 refers to `PROJECT_PLAN.md`; `PLAN.md` is treated as the single source of truth. Port 8000 was occupied by an unrelated local Docker container during verification, so the face service was checked on port 8010; 8000 remains the documented default. SDK and demo-client are not created yet (Phase 7). `/api/auth/logout` is listed in the API table but is not part of the Phase 2 checklist; JWT logout is client-side until a token revocation list is needed. The match threshold (0.363) was validated only on two test portraits and needs a larger sample. Liveness is a landmark-movement demo; positive blink detection is covered by unit tests only, and head-turn thresholds were validated on perspective-warped frames rather than real recordings. Face profile replacement uses `POST /api/face/enroll?overwrite=true` rather than a separate PUT endpoint; `GET /api/face/profile` was added for enrollment status and is not listed in the section 11 API table. Face login requires the account email in addition to the image (1:1 verification, not 1:N identification); failed attempt counters are in-memory and per instance, so they reset on restart and are not shared between backend replicas; `audit_logs` maps `user_id`/`application_id` as plain UUID columns without database FK constraints. The frontend stores the JWT in `localStorage` (prototype trade-off). The camera/face UI, `/settings` page, API multipart helpers and dashboard changes were not built or linted in this iteration (skipped at the user's request), so these items remain `[~]` in the Phase 6 checklist. Connected applications and the developer portal are not implemented yet.
 
-**Next Recommended Action:** Phase 6 — Frontend: camera component and face scanner UI, then connect enrollment and face login
+**Next Recommended Action:** Phase 6 — verify the frontend (`npm ci`, `npm run lint`, `npm run build`, browser check of camera, enrollment and face login); then Phase 7 backend (applications, authorization codes) before the developer portal
 
-**Last Updated:** 2026-11-18
+**Last Updated:** 2026-12-09
 
 Update this section after every work session.
 

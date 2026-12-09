@@ -24,6 +24,12 @@ export type FaceProfileStatus = {
   updatedAt: string | null;
 };
 
+export type FaceProfile = {
+  id: string;
+  enrolledAt: string;
+  updatedAt: string;
+};
+
 type FieldErrors = Record<string, string>;
 
 export class ApiError extends Error {
@@ -52,18 +58,21 @@ export class ApiError extends Error {
 type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
+  formData?: FormData;
   token?: string | null;
   signal?: AbortSignal;
 };
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, token, signal } = options;
+  const { method = "GET", body, formData, token, signal } = options;
   const headers: Record<string, string> = { Accept: "application/json" };
 
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  if (body !== undefined) {
+  if (formData) {
+    // The browser adds the multipart boundary; never set Content-Type manually.
+  } else if (body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
 
@@ -72,7 +81,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: formData ?? (body === undefined ? undefined : JSON.stringify(body)),
       signal,
       cache: "no-store",
     });
@@ -134,6 +143,36 @@ export async function getCurrentUser(token: string): Promise<User> {
 
 export async function getFaceProfile(token: string): Promise<FaceProfileStatus> {
   return request<FaceProfileStatus>("/api/face/profile", { token });
+}
+
+export async function enrollFace(
+  token: string,
+  image: File,
+  overwrite = false,
+): Promise<FaceProfile> {
+  const formData = new FormData();
+  formData.append("image", image);
+  return request<FaceProfile>(
+    `/api/face/enroll?overwrite=${overwrite ? "true" : "false"}`,
+    { method: "POST", formData, token },
+  );
+}
+
+export async function deleteFaceProfile(token: string): Promise<void> {
+  await request<void>("/api/face/profile", { method: "DELETE", token });
+}
+
+export async function loginWithFace(
+  email: string,
+  image: File,
+): Promise<AuthResponse> {
+  const formData = new FormData();
+  formData.append("email", email);
+  formData.append("image", image);
+  return request<AuthResponse>("/api/face/login", {
+    method: "POST",
+    formData,
+  });
 }
 
 export { API_BASE_URL };
