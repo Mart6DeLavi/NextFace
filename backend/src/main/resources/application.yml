@@ -36,6 +36,8 @@ nextface:
     read-timeout: ${FACE_SERVICE_READ_TIMEOUT:PT10S}
   integration:
     code-ttl: ${AUTH_CODE_TTL:PT2M}
+    token-rate-limit: ${TOKEN_RATE_LIMIT:30}
+    token-rate-window: ${TOKEN_RATE_WINDOW:PT1M}
 
 logging:
   level:

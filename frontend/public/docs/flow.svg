@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-label="Sequence diagram: browser, third-party site, third-party server, NextFace">
+  <rect width="960" height="420" fill="#f8fafc"/>
+  <g font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif">
+    <g fill="#eef2ff" stroke="#6366f1" stroke-width="1.5">
+      <rect x="30" y="24" width="180" height="44" rx="10"/>
+      <rect x="270" y="24" width="180" height="44" rx="10"/>
+      <rect x="510" y="24" width="180" height="44" rx="10"/>
+      <rect x="750" y="24" width="180" height="44" rx="10"/>
+    </g>
+    <g fill="#312e81" font-size="14" font-weight="600" text-anchor="middle">
+      <text x="120" y="52">Browser</text>
+      <text x="360" y="52">Third-party site</text>
+      <text x="600" y="52">Third-party server</text>
+      <text x="840" y="52">NextFace</text>
+    </g>
+    <g stroke="#c7d2fe" stroke-width="1.5" stroke-dasharray="4 6">
+      <line x1="120" y1="68" x2="120" y2="396"/>
+      <line x1="360" y1="68" x2="360" y2="396"/>
+      <line x1="600" y1="68" x2="600" y2="396"/>
+      <line x1="840" y1="68" x2="840" y2="396"/>
+    </g>
+    <g stroke="#6366f1" stroke-width="1.75" fill="none" marker-end="url(#arrow)">
+      <line x1="120" y1="104" x2="352" y2="104"/>
+      <line x1="120" y1="148" x2="832" y2="148"/>
+      <line x1="840" y1="192" x2="128" y2="192"/>
+      <line x1="120" y1="236" x2="592" y2="236"/>
+      <line x1="600" y1="280" x2="832" y2="280"/>
+      <line x1="840" y1="324" x2="608" y2="324"/>
+      <line x1="600" y1="368" x2="128" y2="368"/>
+    </g>
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#6366f1"/>
+      </marker>
+    </defs>
+    <g fill="#334155" font-size="12">
+      <text x="136" y="98">Click Sign in with NextFace</text>
+      <text x="136" y="142">Redirect to /authorize</text>
+      <text x="136" y="186">Redirect back with code + state</text>
+      <text x="136" y="230">POST /session { code }</text>
+      <text x="612" y="274">POST /api/integration/token</text>
+      <text x="612" y="318">access token + user</text>
+      <text x="136" y="362">Signed in as user@example.com</text>
+    </g>
+  </g>
+</svg>

@@ -43,6 +43,11 @@ public class ApplicationController {
         return applicationService.create(user.id(), request);
     }
 
+    @GetMapping("/public/{clientId}")
+    public ApplicationPublicResponse publicInfo(@PathVariable String clientId) {
+        return applicationService.publicInfo(clientId);
+    }
+
     @GetMapping("/{applicationId}")
     public ApplicationResponse get(@AuthenticationPrincipal AuthenticatedUser user,
                                    @PathVariable UUID applicationId) {

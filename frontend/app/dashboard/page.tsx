@@ -62,7 +62,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-12">
+    <main className="w-full flex-1 px-4 py-12 sm:px-8 lg:px-12">
       <div>
         <p className="text-sm font-medium text-indigo-600 dark:text-indigo-400">
           Dashboard

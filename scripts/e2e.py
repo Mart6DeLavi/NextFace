@@ -311,6 +311,56 @@ def main() -> int:
     )
     check("mismatched redirect URI is rejected", status == 400, str(body))
 
+    # --- Public application info and consent context ---
+    status, body = call("GET", f"{BACKEND}/api/applications/public/{client_id}")
+    check(
+        "public application info requires no token",
+        status == 200 and body.get("name") == "E2E demo",
+        str(body),
+    )
+
+    status, body = call("GET", f"{BACKEND}/api/applications/public/nf_unknown")
+    check("unknown public application returns 404", status == 404, str(body))
+
+    quoted_redirect = urllib.parse.quote(redirect_uri, safe="")
+    status, body = call(
+        "GET",
+        f"{BACKEND}/api/integration/authorize/context?client_id={client_id}"
+        f"&redirect_uri={quoted_redirect}",
+        token=token,
+    )
+    check(
+        "consent context returns the application name",
+        status == 200
+        and body.get("applicationName") == "E2E demo"
+        and body.get("redirectUri") == redirect_uri,
+        str(body),
+    )
+
+    status, body = call(
+        "GET",
+        f"{BACKEND}/api/integration/authorize/context?client_id={client_id}"
+        f"&redirect_uri=http://localhost:3101/other",
+        token=token,
+    )
+    check("consent context rejects a mismatched redirect", status == 400, str(body))
+
+    status, body = call(
+        "GET",
+        f"{BACKEND}/api/integration/authorize?client_id={client_id}"
+        f"&redirect_uri={quoted_redirect}&state=deny-state&deny=true",
+        token=token,
+    )
+    denied_url = (body or {}).get("redirectUrl", "")
+    check(
+        "deny redirects with access_denied",
+        status == 200
+        and "error=access_denied" in denied_url
+        and "state=deny-state" in denied_url
+        and "code=" not in denied_url,
+        str(body),
+    )
+
     status, body = call(
         "GET",
         f"{BACKEND}/api/integration/authorize?client_id={client_id}"
@@ -395,6 +445,29 @@ def main() -> int:
     )
     check("consumed authorization code returns 400", status == 400 and body.get("error") == "INVALID_GRANT", str(body))
 
+    # --- Rate limiting on the token endpoint ---
+    status, body = call(
+        "POST",
+        f"{BACKEND}/api/applications",
+        token=token,
+        payload={"name": "Rate limit probe", "redirectUrl": "http://localhost:3101/callback"},
+    )
+    probe_id = (body or {}).get("id")
+    probe_client = (body or {}).get("clientId")
+    probe_secret = (body or {}).get("clientSecret")
+    rate_statuses = []
+    for _ in range(31):
+        status, _ = call(
+            "POST",
+            f"{BACKEND}/api/integration/token",
+            payload={"clientId": probe_client, "clientSecret": probe_secret, "code": "probe"},
+        )
+        rate_statuses.append(status)
+    check("token endpoint allows requests under the limit", rate_statuses[:30].count(400) == 30)
+    check("token endpoint rate limit returns 429", rate_statuses[30] == 429, str(rate_statuses[-3:]))
+    if probe_id:
+        call("DELETE", f"{BACKEND}/api/applications/{probe_id}", token=token)
+
     # --- Cleanup and final checks ---
     status, _ = call("DELETE", f"{BACKEND}/api/applications/{application_id}", token=token)
     check("application deletion succeeds", status == 204)
@@ -405,6 +478,27 @@ def main() -> int:
     check("face profile deletion succeeds", status == 204)
     status, body = call("GET", f"{BACKEND}/api/face/profile", token=token)
     check("profile is removed", status == 200 and body.get("enrolled") is False, str(body))
+
+    # --- Audit trail ---
+    try:
+        result = subprocess.run(
+            [
+                "psql",
+                "-d",
+                os.getenv("DB_NAME", "nextface"),
+                "-Atc",
+                "select count(*) from audit_logs where event_type in "
+                "('APPLICATION_CREATED','AUTHORIZATION_CODE_ISSUED',"
+                "'TOKEN_EXCHANGED','APPLICATION_DELETED')",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        audit_count = int(result.stdout.strip() or "0")
+        check("audit log records integration events", audit_count >= 4, str(audit_count))
+    except (FileNotFoundError, ValueError, subprocess.TimeoutExpired):
+        print("  (skipped audit check: psql is not available)")
 
     print(f"\n{PASSED} passed, {FAILED} failed")
     return 1 if FAILED else 0

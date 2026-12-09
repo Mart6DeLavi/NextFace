@@ -169,7 +169,12 @@ export interface AuthorizeResponse {
 
 export async function authorizeApplication(
   token: string,
-  params: { clientId: string; redirectUri: string; state?: string | null },
+  params: {
+    clientId: string;
+    redirectUri: string;
+    state?: string | null;
+    deny?: boolean;
+  },
 ): Promise<AuthorizeResponse> {
   const query = new URLSearchParams({
     client_id: params.clientId,
@@ -178,9 +183,88 @@ export async function authorizeApplication(
   if (params.state) {
     query.set("state", params.state);
   }
+  if (params.deny) {
+    query.set("deny", "true");
+  }
   return request<AuthorizeResponse>(`/api/integration/authorize?${query}`, {
     token,
   });
+}
+
+export type AuthorizationContext = {
+  applicationName: string;
+  clientId: string;
+  redirectUri: string;
+};
+
+export async function getAuthorizationContext(
+  token: string,
+  params: { clientId: string; redirectUri: string },
+): Promise<AuthorizationContext> {
+  const query = new URLSearchParams({
+    client_id: params.clientId,
+    redirect_uri: params.redirectUri,
+  });
+  return request<AuthorizationContext>(
+    `/api/integration/authorize/context?${query}`,
+    { token },
+  );
+}
+
+export type Application = {
+  id: string;
+  name: string;
+  clientId: string;
+  redirectUrl: string;
+  enabled: boolean;
+  createdAt: string;
+};
+
+export type ApplicationCreated = Application & {
+  clientSecret: string;
+};
+
+export async function listApplications(token: string): Promise<Application[]> {
+  return request<Application[]>("/api/applications", { token });
+}
+
+export async function createApplication(
+  token: string,
+  input: { name: string; redirectUrl: string },
+): Promise<ApplicationCreated> {
+  return request<ApplicationCreated>("/api/applications", {
+    method: "POST",
+    body: input,
+    token,
+  });
+}
+
+export async function rotateApplicationSecret(
+  token: string,
+  applicationId: string,
+): Promise<{ clientSecret: string }> {
+  return request<{ clientSecret: string }>(
+    `/api/applications/${applicationId}/secret`,
+    { method: "POST", token },
+  );
+}
+
+export async function deleteApplication(
+  token: string,
+  applicationId: string,
+): Promise<void> {
+  await request<void>(`/api/applications/${applicationId}`, {
+    method: "DELETE",
+    token,
+  });
+}
+
+export async function getApplicationPublicInfo(
+  clientId: string,
+): Promise<{ name: string }> {
+  return request<{ name: string }>(
+    `/api/applications/public/${encodeURIComponent(clientId)}`,
+  );
 }
 
 export async function loginWithFace(

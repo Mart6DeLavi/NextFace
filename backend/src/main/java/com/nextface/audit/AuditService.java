@@ -23,4 +23,10 @@ public class AuditService {
     public void record(UUID userId, AuditEventType eventType, boolean success) {
         auditLogRepository.save(new AuditLog(userId, null, eventType, success));
     }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordForApplication(
+            UUID userId, UUID applicationId, AuditEventType eventType, boolean success) {
+        auditLogRepository.save(new AuditLog(userId, applicationId, eventType, success));
+    }
 }

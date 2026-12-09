@@ -24,6 +24,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import com.nextface.application.Application;
+import com.nextface.audit.AuditService;
 import com.nextface.application.ApplicationRepository;
 import com.nextface.application.InvalidRedirectUrlException;
 import com.nextface.auth.AuthenticatedUser;
@@ -48,6 +49,9 @@ class IntegrationServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private AuditService auditService;
+
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final JwtService jwtService =
             new JwtService("integration-test-secret-key-at-least-32-bytes", Duration.ofHours(1));
@@ -65,7 +69,8 @@ class IntegrationServiceTest {
                 userRepository,
                 passwordEncoder,
                 jwtService,
-                Duration.ofMinutes(2));
+                Duration.ofMinutes(2),
+                auditService);
 
         user = new User("user@example.com", "password-hash");
         UUID userId = UUID.randomUUID();
@@ -85,7 +90,7 @@ class IntegrationServiceTest {
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         AuthorizeResponse response = service.authorize(
-                user.getId(), CLIENT_ID, REDIRECT_URL, "state-1");
+                user.getId(), CLIENT_ID, REDIRECT_URL, "state-1", false);
 
         String code = UriComponentsBuilder.fromUriString(response.redirectUrl())
                 .build()
@@ -106,7 +111,7 @@ class IntegrationServiceTest {
         when(applicationRepository.findByClientId(CLIENT_ID)).thenReturn(Optional.of(application));
 
         assertThatThrownBy(() -> service.authorize(
-                user.getId(), CLIENT_ID, "https://evil.example.com/callback", null))
+                user.getId(), CLIENT_ID, "https://evil.example.com/callback", null, false))
                 .isInstanceOf(InvalidRedirectUrlException.class);
 
         verify(authorizationCodeRepository, never()).save(any());
@@ -116,8 +121,41 @@ class IntegrationServiceTest {
     void authorizeRejectsUnknownClient() {
         when(applicationRepository.findByClientId("nf_unknown")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.authorize(user.getId(), "nf_unknown", REDIRECT_URL, null))
+        assertThatThrownBy(() -> service.authorize(user.getId(), "nf_unknown", REDIRECT_URL, null, false))
                 .isInstanceOf(InvalidClientException.class);
+    }
+
+    @Test
+    void authorizeDenyRedirectsWithAccessDenied() {
+        when(applicationRepository.findByClientId(CLIENT_ID)).thenReturn(Optional.of(application));
+
+        AuthorizeResponse response = service.authorize(
+                user.getId(), CLIENT_ID, REDIRECT_URL, "state-2", true);
+
+        assertThat(response.redirectUrl())
+                .contains("error=access_denied")
+                .contains("state=state-2")
+                .doesNotContain("code=");
+        verify(authorizationCodeRepository, never()).save(any());
+    }
+
+    @Test
+    void contextReturnsApplicationDetails() {
+        when(applicationRepository.findByClientId(CLIENT_ID)).thenReturn(Optional.of(application));
+
+        AuthorizationContextResponse response = service.context(CLIENT_ID, REDIRECT_URL);
+
+        assertThat(response.applicationName()).isEqualTo("Demo");
+        assertThat(response.clientId()).isEqualTo(CLIENT_ID);
+        assertThat(response.redirectUri()).isEqualTo(REDIRECT_URL);
+    }
+
+    @Test
+    void contextRejectsMismatchedRedirect() {
+        when(applicationRepository.findByClientId(CLIENT_ID)).thenReturn(Optional.of(application));
+
+        assertThatThrownBy(() -> service.context(CLIENT_ID, "https://evil.example.com/callback"))
+                .isInstanceOf(InvalidRedirectUrlException.class);
     }
 
     @Test

@@ -8,15 +8,31 @@ biometric data and must not be given the Client Secret.
 
 ## Usage
 
+With a script tag (prebuilt bundle):
+
+```html
+<script src="/sdk/nextface.min.js"></script>
+<script>
+  const nextface = new NextFace({
+    clientId: "nf_your_client_id",
+    nextfaceUrl: "http://localhost:3000",
+  });
+  nextface.login();
+</script>
+```
+
+With a bundler:
+
 ```js
 import { NextFace } from "@nextface/sdk";
+```
 
-const nextface = new NextFace({
-  clientId: "nf_your_client_id",
-  nextfaceUrl: "http://localhost:3000",
-});
+Rebuild the bundle after changing the SDK:
 
-nextface.login();
+```bash
+cd sdk/javascript
+npm install
+npm run build
 ```
 
 `login()` redirects to NextFace, which asks the user to sign in (password or

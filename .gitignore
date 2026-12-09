@@ -28,6 +28,9 @@ bin/
 # Python
 __pycache__/
 *.py[cod]
+
+# Node
+node_modules/
 .venv/
 .pytest_cache/
 .mypy_cache/

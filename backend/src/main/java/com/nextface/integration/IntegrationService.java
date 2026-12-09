@@ -15,6 +15,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 import com.nextface.application.Application;
 import com.nextface.application.ApplicationRepository;
 import com.nextface.application.InvalidRedirectUrlException;
+import com.nextface.audit.AuditEventType;
+import com.nextface.audit.AuditService;
 import com.nextface.auth.InvalidCredentialsException;
 import com.nextface.auth.JwtService;
 import com.nextface.common.SecureTokens;
@@ -35,19 +37,22 @@ public class IntegrationService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final Duration codeTtl;
+    private final AuditService auditService;
 
     public IntegrationService(ApplicationRepository applicationRepository,
                               AuthorizationCodeRepository authorizationCodeRepository,
                               UserRepository userRepository,
                               PasswordEncoder passwordEncoder,
                               JwtService jwtService,
-                              @Value("${nextface.integration.code-ttl}") Duration codeTtl) {
+                              @Value("${nextface.integration.code-ttl}") Duration codeTtl,
+                              AuditService auditService) {
         this.applicationRepository = applicationRepository;
         this.authorizationCodeRepository = authorizationCodeRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.codeTtl = codeTtl;
+        this.auditService = auditService;
     }
 
     /**
@@ -55,14 +60,18 @@ public class IntegrationService {
      * and builds the redirect back to the application.
      */
     @Transactional
-    public AuthorizeResponse authorize(UUID userId, String clientId, String redirectUri, String state) {
-        Application application = applicationRepository.findByClientId(clientId)
-                .filter(Application::isEnabled)
-                .orElseThrow(() -> new InvalidClientException("Unknown or disabled client."));
+    public AuthorizeResponse authorize(
+            UUID userId, String clientId, String redirectUri, String state, boolean deny) {
+        Application application = requireApplication(clientId, redirectUri);
 
-        if (!application.getRedirectUrl().equals(redirectUri)) {
-            throw new InvalidRedirectUrlException(
-                    "redirect_uri does not match the URL registered for this application.");
+        if (deny) {
+            String deniedUrl = UriComponentsBuilder.fromUriString(application.getRedirectUrl())
+                    .queryParam("error", "access_denied")
+                    .queryParamIfPresent("state", stateParam(state))
+                    .build()
+                    .encode()
+                    .toUriString();
+            return new AuthorizeResponse(deniedUrl, Instant.now());
         }
 
         User user = userRepository.findById(userId)
@@ -72,15 +81,24 @@ public class IntegrationService {
         Instant expiresAt = Instant.now().plus(codeTtl);
         authorizationCodeRepository.save(
                 new AuthorizationCode(user, application, SecureTokens.sha256Hex(code), expiresAt));
+        auditService.recordForApplication(
+                userId, application.getId(), AuditEventType.AUTHORIZATION_CODE_ISSUED, true);
 
         String redirectUrl = UriComponentsBuilder.fromUriString(application.getRedirectUrl())
                 .queryParam("code", code)
-                .queryParamIfPresent("state", Optional.ofNullable(state).filter(value -> !value.isBlank()))
+                .queryParamIfPresent("state", stateParam(state))
                 .build()
                 .encode()
                 .toUriString();
 
         return new AuthorizeResponse(redirectUrl, expiresAt);
+    }
+
+    @Transactional(readOnly = true)
+    public AuthorizationContextResponse context(String clientId, String redirectUri) {
+        Application application = requireApplication(clientId, redirectUri);
+        return new AuthorizationContextResponse(
+                application.getName(), application.getClientId(), application.getRedirectUrl());
     }
 
     /**
@@ -118,11 +136,30 @@ public class IntegrationService {
             throw new InvalidGrantException("Authorization code has already been used.");
         }
 
+        auditService.recordForApplication(
+                userId, application.getId(), AuditEventType.TOKEN_EXCHANGED, true);
+
         String accessToken = jwtService.generateToken(userId, email);
         return TokenResponse.bearer(
                 accessToken,
                 jwtService.expirationSeconds(),
                 new UserInfoResponse(userId, email));
+    }
+
+    private Application requireApplication(String clientId, String redirectUri) {
+        Application application = applicationRepository.findByClientId(clientId)
+                .filter(Application::isEnabled)
+                .orElseThrow(() -> new InvalidClientException("Unknown or disabled client."));
+
+        if (!application.getRedirectUrl().equals(redirectUri)) {
+            throw new InvalidRedirectUrlException(
+                    "redirect_uri does not match the URL registered for this application.");
+        }
+        return application;
+    }
+
+    private static Optional<String> stateParam(String state) {
+        return Optional.ofNullable(state).filter(value -> !value.isBlank());
     }
 
     @Transactional(readOnly = true)

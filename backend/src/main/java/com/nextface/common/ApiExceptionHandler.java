@@ -26,6 +26,7 @@ import com.nextface.face.FaceServiceUnavailableException;
 import com.nextface.face.TooManyLoginAttemptsException;
 import com.nextface.integration.InvalidClientException;
 import com.nextface.integration.InvalidGrantException;
+import com.nextface.integration.RateLimitExceededException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -138,5 +139,11 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiError> handleInvalidGrant(InvalidGrantException ex) {
         return ResponseEntity.badRequest()
                 .body(new ApiError("INVALID_GRANT", ex.getMessage()));
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ApiError> handleRateLimit(RateLimitExceededException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(new ApiError("RATE_LIMITED", ex.getMessage()));
     }
 }

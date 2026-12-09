@@ -20,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.nextface.audit.AuditService;
 import com.nextface.user.User;
 import com.nextface.user.UserRepository;
 
@@ -35,6 +36,9 @@ class ApplicationServiceTest {
     @Mock
     private com.nextface.integration.AuthorizationCodeRepository authorizationCodeRepository;
 
+    @Mock
+    private AuditService auditService;
+
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     private ApplicationService service;
@@ -42,7 +46,7 @@ class ApplicationServiceTest {
     @BeforeEach
     void setUp() {
         service = new ApplicationService(
-                applicationRepository, userRepository, authorizationCodeRepository, passwordEncoder);
+                applicationRepository, userRepository, authorizationCodeRepository, passwordEncoder, auditService);
     }
 
     @Test

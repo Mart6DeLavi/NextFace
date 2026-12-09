@@ -51,6 +51,8 @@ Copy `.env.example` to `.env` and adjust the values. The backend reads the follo
 | `FACE_LOGIN_MAX_ATTEMPTS` | `5` | Failed face login attempts allowed per email and window |
 | `FACE_LOGIN_ATTEMPT_WINDOW` | `PT15M` | Failed attempt window (ISO-8601 duration) |
 | `AUTH_CODE_TTL` | `PT2M` | One-time authorization code lifetime |
+| `TOKEN_RATE_LIMIT` | `30` | Token endpoint requests allowed per client and address |
+| `TOKEN_RATE_WINDOW` | `PT1M` | Rate limit window |
 
 The frontend reads `NEXT_PUBLIC_API_URL` (default `http://localhost:8080`). Copy
 `frontend/.env.example` to `frontend/.env.local` to override it.
@@ -203,7 +205,9 @@ Pages:
 | `/register` | Account registration |
 | `/dashboard` | Authenticated area showing the account and face profile status |
 | `/settings` | Face profile management: enroll, replace or delete the biometric profile |
-| `/authorize` | Internal consent endpoint used by the SDK flow; redirects back to the third-party site |
+| `/authorize` | Consent screen used by the SDK flow; redirects back to the third-party site |
+| `/developer` | Developer Portal: create applications, view Client ID, rotate secrets, delete apps |
+| `/docs` | Integration documentation with guides, API reference and SDK examples |
 
 The face flows use the browser camera through `getUserMedia`. The browser only allows camera access
 on `localhost` or over HTTPS; permission is requested when the user presses **Start camera**. A
@@ -316,8 +320,8 @@ access token after a server-side code exchange.
 | POST | `/api/integration/token` | Exchanges `clientId`, `clientSecret` and `code` for a token |
 | GET | `/api/integration/userinfo` | Returns `id` and `email` for the issued token |
 
-Applications are managed through `POST /api/applications` (the Developer Portal UI is not built
-yet). The Client Secret is returned once, stored as a BCrypt hash, and must stay on the third-party
+Applications are managed through the Developer Portal at `/developer` (or directly through
+`/api/applications`). The Client Secret is returned once, stored as a BCrypt hash, and must stay on the third-party
 server. Redirect URLs must be absolute `http(s)` URLs without userinfo or fragments; plain `http`
 is accepted only for `localhost` and `127.0.0.1`.
 
@@ -337,6 +341,14 @@ nextface.login();
 On the callback page, `nextface.handleCallback()` returns `code` and `state`, and
 `nextface.verifyState(state)` checks the stored state. The code is one-time, stored as a hash and
 expires after `AUTH_CODE_TTL` (two minutes by default).
+
+Integration documentation is available in the app at `/docs` (tree on the left, table of contents on
+the right, copyable curl/Node/Python samples). The backend publishes OpenAPI at `/v3/api-docs` and
+Swagger UI at `/swagger-ui/index.html`.
+
+The token endpoint is rate limited to 30 requests per minute per `clientId` and caller address
+(`TOKEN_RATE_LIMIT`, `TOKEN_RATE_WINDOW`). Application create/rotate/delete, issued authorization
+codes and token exchanges are written to `audit_logs`.
 
 `demo-client/` contains a dependency-free Node.js demo: it serves the SDK, redirects to NextFace,
 and exchanges the code on its own server. See `demo-client/README.md` for setup. The authorization

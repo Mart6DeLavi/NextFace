@@ -8,8 +8,15 @@
   "files": [
     "nextface.js",
     "nextface.d.ts",
+    "dist/nextface.min.js",
     "README.md"
   ],
+  "scripts": {
+    "build": "esbuild browser.js --bundle --format=iife --minify --outfile=dist/nextface.min.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  },
   "license": "UNLICENSED",
   "private": true
 }
