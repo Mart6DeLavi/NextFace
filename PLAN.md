@@ -990,7 +990,7 @@ Do not mark [x] if:
 
 ## Phase 1 — Project Setup
 
-- [~] Create the project structure. <sub>backend, frontend, face-service + root files done; sdk, demo-client belong to Phase 7</sub>
+- [x] Create the project structure.
 - [x] Initialize Next.js.
 - [x] Initialize Spring Boot.
 - [x] Initialize FastAPI.
@@ -1207,6 +1207,18 @@ Do not mark [x] if:
 
 **Definition of Done:** a third-party website can use NextFace to authorize a user.
 
+> Implementation note (2026-12-09): applications belong to their owner and use a generated
+> `nf_` Client ID plus a Client Secret stored as a BCrypt hash and returned only once. Redirect URLs
+> must be absolute `http(s)` URLs without userinfo or fragments; plain `http` is limited to localhost.
+> Authorization codes are random 256-bit values stored as SHA-256 hashes, bound to an application,
+> expire after `AUTH_CODE_TTL` (PT2M by default) and are consumed atomically via a conditional update.
+> The `/api/integration/token` exchange is public; `/authorize` and `/userinfo` require a NextFace JWT.
+> Deleting an application removes its authorization codes first (no FK violation). The SDK
+> (`sdk/javascript`) builds the authorization URL and validates `state`; the demo client exchanges
+> the code on its server. Verified with a live scenario against PostgreSQL: create → authorize →
+> exchange → userinfo → reuse rejected → secret rotation → delete 204. Frontend lint and build pass;
+> the browser redirect flow was not exercised because no browser is available in this environment.
+
 ## Phase 8 — Testing and Finalization
 
 - [ ] Verify user registration.
@@ -1340,15 +1352,15 @@ The project is considered complete when:
 
 The AI Developer must keep this section up to date.
 
-**Current Phase:** Phase 6 — Frontend
+**Current Phase:** Phase 8 — Testing and Finalization
 
-**Last Completed Task:** Phase 6: frontend verification (`npm ci`, `npm run lint` clean, `npm run build` succeeds, all five routes return HTTP 200); runtime camera/face flows still need a manual browser check
+**Last Completed Task:** Phase 7: third-party integration (applications, client credentials, authorization codes, token exchange, userinfo, JavaScript SDK, demo client, server-side scenario verified end-to-end)
 
 **Current Task:** None
 
-**Known Issues:** The plan file is named `PLAN.md`, while section 16 refers to `PROJECT_PLAN.md`; `PLAN.md` is treated as the single source of truth. Port 8000 was occupied by an unrelated local Docker container during verification, so the face service was checked on port 8010; 8000 remains the documented default. SDK and demo-client are not created yet (Phase 7). `/api/auth/logout` is listed in the API table but is not part of the Phase 2 checklist; JWT logout is client-side until a token revocation list is needed. The match threshold (0.363) was validated only on two test portraits and needs a larger sample. Liveness is a landmark-movement demo; positive blink detection is covered by unit tests only, and head-turn thresholds were validated on perspective-warped frames rather than real recordings. Face profile replacement uses `POST /api/face/enroll?overwrite=true` rather than a separate PUT endpoint; `GET /api/face/profile` was added for enrollment status and is not listed in the section 11 API table. Face login requires the account email in addition to the image (1:1 verification, not 1:N identification); failed attempt counters are in-memory and per instance, so they reset on restart and are not shared between backend replicas; `audit_logs` maps `user_id`/`application_id` as plain UUID columns without database FK constraints. The frontend stores the JWT in `localStorage` (prototype trade-off). The frontend passes lint and a production build, but the camera, enrollment and face-login flows were not exercised in a real browser (none is available in this environment), so those Phase 6 items remain `[~]` in the checklist. Connected applications and the developer portal are not implemented yet.
+**Known Issues:** The plan file is named `PLAN.md`, while section 16 refers to `PROJECT_PLAN.md`; `PLAN.md` is treated as the single source of truth. Port 8000 was occupied by an unrelated local Docker container during verification, so the face service was checked on port 8010; 8000 remains the documented default. `/api/auth/logout` is listed in the API table but is not part of the Phase 2 checklist; JWT logout is client-side until a token revocation list is needed. The match threshold (0.363) was validated only on two test portraits and needs a larger sample. Liveness is a landmark-movement demo; positive blink detection is covered by unit tests only, and head-turn thresholds were validated on perspective-warped frames rather than real recordings. Face profile replacement uses `POST /api/face/enroll?overwrite=true` rather than a separate PUT endpoint; `GET /api/face/profile` was added for enrollment status and is not listed in the section 11 API table. Face login requires the account email in addition to the image (1:1 verification, not 1:N identification); failed attempt counters are in-memory and per instance, so they reset on restart and are not shared between backend replicas; `audit_logs` maps `user_id`/`application_id` as plain UUID columns without database FK constraints. The frontend stores the JWT in `localStorage` (prototype trade-off). The frontend passes lint and a production build, but the camera, enrollment and face-login flows were not exercised in a real browser (none is available in this environment), so those Phase 6 items remain `[~]` in the checklist. Connected applications and the developer portal UI are not implemented yet (applications are managed through the API). The third-party browser redirect flow through `/authorize` and the demo client was not exercised in a real browser, so Phase 7 verification remains `[~]`. The demo client stores the exchanged access token only in page memory.
 
-**Next Recommended Action:** Phase 7 — Third-party Integration: Application entity/repository, client credentials, redirect URL validation, authorization codes
+**Next Recommended Action:** Phase 8 — Testing and Finalization: end-to-end test coverage, README launch instructions, final project review
 
 **Last Updated:** 2026-12-09
 

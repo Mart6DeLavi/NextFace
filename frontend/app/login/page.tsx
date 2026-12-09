@@ -16,9 +16,20 @@ import { errorMessage } from "@/lib/errors";
 
 type LoginMode = "password" | "face";
 
+function safeNextPath(): string {
+  if (typeof window === "undefined") {
+    return "/dashboard";
+  }
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/") && !next.startsWith("//")
+    ? next
+    : "/dashboard";
+}
+
 export default function LoginPage() {
   const { user, ready, login, loginWithFace } = useAuth();
   const router = useRouter();
+  const [nextPath] = useState(safeNextPath);
   const [mode, setMode] = useState<LoginMode>("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,9 +38,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (ready && user) {
-      router.replace("/dashboard");
+      router.replace(nextPath);
     }
-  }, [ready, user, router]);
+  }, [ready, user, router, nextPath]);
 
   function switchMode(next: LoginMode) {
     setMode(next);
@@ -43,7 +54,7 @@ export default function LoginPage() {
 
     try {
       await login(email.trim(), password);
-      router.push("/dashboard");
+      router.push(nextPath);
     } catch (loginError) {
       setError(errorMessage(loginError));
     } finally {
@@ -62,7 +73,7 @@ export default function LoginPage() {
 
     try {
       await loginWithFace(email.trim(), image);
-      router.push("/dashboard");
+      router.push(nextPath);
       return true;
     } catch (loginError) {
       setError(errorMessage(loginError));

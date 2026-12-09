@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NextFace demo client</title>
+    <script>
+      window.__DEMO_CONFIG__ = __CONFIG_JSON__;
+    </script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #f4f4f5;
+        color: #18181b;
+      }
+      main {
+        width: min(420px, calc(100vw - 32px));
+        background: #fff;
+        border-radius: 16px;
+        padding: 32px;
+        box-shadow: 0 10px 30px rgb(0 0 0 / 8%);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+      }
+      p {
+        color: #52525b;
+        line-height: 1.5;
+      }
+      button {
+        width: 100%;
+        padding: 12px 16px;
+        border: 0;
+        border-radius: 10px;
+        background: #4f46e5;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .status {
+        margin-top: 16px;
+        font-size: 14px;
+        color: #52525b;
+      }
+      .error {
+        color: #b91c1c;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #09090b;
+          color: #f4f4f5;
+        }
+        main {
+          background: #18181b;
+        }
+        p,
+        .status {
+          color: #a1a1aa;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>NextFace demo client</h1>
+      <p>
+        A minimal third-party website. It delegates authentication to NextFace
+        and only receives the user's email after a server-side code exchange.
+      </p>
+      <button id="login" type="button">Sign in with NextFace</button>
+      <div id="status" class="status">Not signed in.</div>
+    </main>
+
+    <script type="module">
+      import { NextFace } from "/sdk/nextface.js";
+
+      const config = window.__DEMO_CONFIG__;
+      const nextface = new NextFace({
+        clientId: config.clientId,
+        nextfaceUrl: config.nextfaceUrl,
+        redirectUri: config.redirectUri,
+      });
+
+      const button = document.getElementById("login");
+      const status = document.getElementById("status");
+
+      function setStatus(message, isError = false) {
+        status.textContent = message;
+        status.className = isError ? "status error" : "status";
+      }
+
+      const callback = nextface.handleCallback();
+
+      if (callback) {
+        if (!nextface.verifyState(callback.state)) {
+          setStatus("The state value does not match. Start again.", true);
+        } else {
+          setStatus("Exchanging the authorization code…");
+          fetch("/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: callback.code }),
+          })
+            .then(async (response) => {
+              const payload = await response.json();
+              if (!response.ok) {
+                throw new Error(payload.message ?? "Token exchange failed.");
+              }
+              setStatus(`Signed in as ${payload.user.email}.`);
+              button.disabled = true;
+            })
+            .catch((error) => setStatus(error.message, true));
+        }
+      }
+
+      button.addEventListener("click", () => {
+        nextface.login({ redirectUri: config.redirectUri });
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "@nextface/sdk",
+  "version": "0.1.0",
+  "description": "Minimal browser SDK for starting NextFace authorization",
+  "type": "module",
+  "main": "nextface.js",
+  "types": "nextface.d.ts",
+  "files": [
+    "nextface.js",
+    "nextface.d.ts",
+    "README.md"
+  ],
+  "license": "UNLICENSED",
+  "private": true
+}

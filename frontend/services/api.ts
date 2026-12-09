@@ -162,6 +162,27 @@ export async function deleteFaceProfile(token: string): Promise<void> {
   await request<void>("/api/face/profile", { method: "DELETE", token });
 }
 
+export interface AuthorizeResponse {
+  redirectUrl: string;
+  expiresAt: string;
+}
+
+export async function authorizeApplication(
+  token: string,
+  params: { clientId: string; redirectUri: string; state?: string | null },
+): Promise<AuthorizeResponse> {
+  const query = new URLSearchParams({
+    client_id: params.clientId,
+    redirect_uri: params.redirectUri,
+  });
+  if (params.state) {
+    query.set("state", params.state);
+  }
+  return request<AuthorizeResponse>(`/api/integration/authorize?${query}`, {
+    token,
+  });
+}
+
 export async function loginWithFace(
   email: string,
   image: File,

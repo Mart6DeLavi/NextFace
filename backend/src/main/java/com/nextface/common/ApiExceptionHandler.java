@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
+import com.nextface.application.ApplicationNotFoundException;
+import com.nextface.application.InvalidRedirectUrlException;
 import com.nextface.auth.EmailAlreadyUsedException;
 import com.nextface.auth.InvalidCredentialsException;
 import com.nextface.face.FaceAuthenticationFailedException;
@@ -22,6 +24,8 @@ import com.nextface.face.FaceQualityRejectedException;
 import com.nextface.face.FaceServiceRejectedException;
 import com.nextface.face.FaceServiceUnavailableException;
 import com.nextface.face.TooManyLoginAttemptsException;
+import com.nextface.integration.InvalidClientException;
+import com.nextface.integration.InvalidGrantException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -110,5 +114,29 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiError> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
                 .body(new ApiError("IMAGE_TOO_LARGE", "The uploaded image exceeds the size limit"));
+    }
+
+    @ExceptionHandler(ApplicationNotFoundException.class)
+    public ResponseEntity<ApiError> handleApplicationNotFound(ApplicationNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiError("APPLICATION_NOT_FOUND", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidRedirectUrlException.class)
+    public ResponseEntity<ApiError> handleInvalidRedirectUrl(InvalidRedirectUrlException ex) {
+        return ResponseEntity.badRequest()
+                .body(new ApiError("INVALID_REDIRECT_URI", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidClientException.class)
+    public ResponseEntity<ApiError> handleInvalidClient(InvalidClientException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ApiError("INVALID_CLIENT", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidGrantException.class)
+    public ResponseEntity<ApiError> handleInvalidGrant(InvalidGrantException ex) {
+        return ResponseEntity.badRequest()
+                .body(new ApiError("INVALID_GRANT", ex.getMessage()));
     }
 }
