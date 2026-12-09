@@ -9,6 +9,7 @@ type FaceScannerProps = {
   busyLabel: string;
   busy: boolean;
   onConfirm: (image: File) => Promise<boolean>;
+  size?: "default" | "large";
 };
 
 /**
@@ -20,6 +21,7 @@ export function FaceScanner({
   busyLabel,
   busy,
   onConfirm,
+  size = "default",
 }: FaceScannerProps) {
   const [image, setImage] = useState<File | null>(null);
   const previewUrl = useMemo(
@@ -54,7 +56,9 @@ export function FaceScanner({
           <img
             src={previewUrl}
             alt="Captured face preview"
-            className="aspect-video w-full rounded-xl border border-zinc-200 object-cover dark:border-zinc-800"
+            className={`w-full rounded-xl border border-zinc-200 object-cover dark:border-zinc-800 ${
+              size === "large" ? "aspect-[4/3]" : "aspect-video"
+            }`}
           />
           <div className="flex flex-wrap gap-3">
             <button
@@ -76,7 +80,7 @@ export function FaceScanner({
           </div>
         </div>
       ) : (
-        <FaceCamera onCapture={setImage} disabled={busy} />
+        <FaceCamera onCapture={setImage} disabled={busy} size={size} />
       )}
 
       <p className="text-xs text-zinc-500 dark:text-zinc-400">

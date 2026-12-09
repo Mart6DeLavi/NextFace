@@ -27,13 +27,18 @@ function cameraErrorMessage(error: unknown): string {
 type FaceCameraProps = {
   onCapture: (image: File) => void;
   disabled?: boolean;
+  size?: "default" | "large";
 };
 
 /**
  * Requests camera access, shows a live preview and captures a single JPEG frame.
  * The stream is released when a frame is captured or the component unmounts.
  */
-export function FaceCamera({ onCapture, disabled = false }: FaceCameraProps) {
+export function FaceCamera({
+  onCapture,
+  disabled = false,
+  size = "default",
+}: FaceCameraProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [status, setStatus] = useState<CameraStatus>("idle");
@@ -120,7 +125,11 @@ export function FaceCamera({ onCapture, disabled = false }: FaceCameraProps) {
 
   return (
     <div className="space-y-3">
-      <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950 dark:border-zinc-800">
+      <div
+        className={`relative w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950 dark:border-zinc-800 ${
+          size === "large" ? "aspect-[4/3]" : "aspect-video"
+        }`}
+      >
         {/* Some browsers mirror the user-facing preview; flip it back so the
             preview matches the captured frame (capture reads the raw stream). */}
         <video

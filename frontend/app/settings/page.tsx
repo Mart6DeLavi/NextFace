@@ -123,7 +123,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="w-full flex-1 px-4 py-12 sm:px-8 lg:px-12">
+    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">
       <Link
         href="/dashboard"
         className="text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
@@ -201,6 +201,7 @@ export default function SettingsPage() {
               </p>
               <div className="mt-4">
                 <FaceScanner
+                  size="large"
                   confirmLabel={
                     profile?.enrolled ? "Replace face profile" : "Enroll face"
                   }
