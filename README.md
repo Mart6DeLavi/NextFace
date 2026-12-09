@@ -255,7 +255,13 @@ cd face-service
 .venv/bin/python -m pytest
 ```
 
-If port 8000 is already taken on your machine, pass another port to `--port`.
+If port 8000 is already taken on your machine, pass another port to `--port` and set
+`FACE_SERVICE_URL` for the backend accordingly.
+
+iCloud Drive may offload the virtual environment or the model files (they then show as dataless and
+imports hang). In that case recreate the environment with `python3 -m venv .venv`,
+`.venv/bin/pip install -r requirements-dev.txt`, and re-download the models using the URLs in
+`models/README.md`.
 
 ### Face analysis API
 
@@ -336,6 +342,30 @@ expires after `AUTH_CODE_TTL` (two minutes by default).
 and exchanges the code on its own server. See `demo-client/README.md` for setup. The authorization
 page `/authorize` is part of the frontend so that the NextFace session (JWT in localStorage) can be
 used before redirecting back.
+
+## End-to-end verification
+
+`scripts/e2e.py` verifies the main scenarios against running services: registration, password and
+face login, JWT protection and expiry, enrollment error handling, liveness, authorization codes,
+redirect URL validation and the demo client. It creates a throwaway user and application and
+removes them at the end.
+
+Start PostgreSQL, the face service and the backend, then run:
+
+```bash
+cd face-service
+.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8010
+
+cd backend
+FACE_SERVICE_URL=http://127.0.0.1:8010 ./gradlew bootRun
+
+cd face-service
+.venv/bin/python ../scripts/e2e.py
+```
+
+The script starts the demo client on port 3101 by itself and stops it afterwards. It uses the
+default development JWT secret; set `JWT_SECRET` if the backend uses a different one. The backend
+and face-service URLs can be overridden with `BACKEND_URL` and `FACE_SERVICE_HTTP_URL`.
 
 ## Status
 

@@ -1243,6 +1243,16 @@ Do not mark [x] if:
 
 **Definition of Done:** all main user scenarios work and are verified.
 
+> Implementation note (2026-12-09): `scripts/e2e.py` runs 39 checks against PostgreSQL, the
+> face service and the backend: registration, password login, wrong password, JWT acceptance,
+> tampering and expiry, protected endpoints, enrollment, duplicate enrollment, face login,
+> different face, unknown email, missing/multiple faces, blurry image, liveness in both directions,
+> application creation, redirect validation, authorization, client secret validation, code reuse,
+> userinfo, demo-client server-side exchange and cleanup. All 39 checks pass. Running the script on
+> a fresh virtual environment exposed an invalid `opencv-python-headless==5.1.0` pin; it was
+> corrected to `5.1.0.95`. The browser UI flows (camera, face login, redirect through `/authorize`)
+> are still not exercised because no browser is available in this environment.
+
 ---
 
 # 16. AI Developer Instructions
@@ -1352,15 +1362,15 @@ The project is considered complete when:
 
 The AI Developer must keep this section up to date.
 
-**Current Phase:** Phase 8 — Testing and Finalization
+**Current Phase:** Phase 8 — completed
 
-**Last Completed Task:** Phase 7: third-party integration (applications, client credentials, authorization codes, token exchange, userinfo, JavaScript SDK, demo client, server-side scenario verified end-to-end)
+**Last Completed Task:** Phase 8: end-to-end verification (`scripts/e2e.py`, 39 checks pass), README launch and verification instructions
 
 **Current Task:** None
 
-**Known Issues:** The plan file is named `PLAN.md`, while section 16 refers to `PROJECT_PLAN.md`; `PLAN.md` is treated as the single source of truth. Port 8000 was occupied by an unrelated local Docker container during verification, so the face service was checked on port 8010; 8000 remains the documented default. `/api/auth/logout` is listed in the API table but is not part of the Phase 2 checklist; JWT logout is client-side until a token revocation list is needed. The match threshold (0.363) was validated only on two test portraits and needs a larger sample. Liveness is a landmark-movement demo; positive blink detection is covered by unit tests only, and head-turn thresholds were validated on perspective-warped frames rather than real recordings. Face profile replacement uses `POST /api/face/enroll?overwrite=true` rather than a separate PUT endpoint; `GET /api/face/profile` was added for enrollment status and is not listed in the section 11 API table. Face login requires the account email in addition to the image (1:1 verification, not 1:N identification); failed attempt counters are in-memory and per instance, so they reset on restart and are not shared between backend replicas; `audit_logs` maps `user_id`/`application_id` as plain UUID columns without database FK constraints. The frontend stores the JWT in `localStorage` (prototype trade-off). The frontend passes lint and a production build, but the camera, enrollment and face-login flows were not exercised in a real browser (none is available in this environment), so those Phase 6 items remain `[~]` in the checklist. Connected applications and the developer portal UI are not implemented yet (applications are managed through the API). The third-party browser redirect flow through `/authorize` and the demo client was not exercised in a real browser, so Phase 7 verification remains `[~]`. The demo client stores the exchanged access token only in page memory.
+**Known Issues:** The plan file is named `PLAN.md`, while section 16 refers to `PROJECT_PLAN.md`; `PLAN.md` is treated as the single source of truth. Port 8000 was occupied by an unrelated local Docker container during verification, so the face service was checked on port 8010; 8000 remains the documented default. `/api/auth/logout` is listed in the API table but is not part of the Phase 2 checklist; JWT logout is client-side until a token revocation list is needed. The match threshold (0.363) was validated only on two test portraits and needs a larger sample. Liveness is a landmark-movement demo; positive blink detection is covered by unit tests only, and head-turn thresholds were validated on perspective-warped frames rather than real recordings. Face profile replacement uses `POST /api/face/enroll?overwrite=true` rather than a separate PUT endpoint; `GET /api/face/profile` was added for enrollment status and is not listed in the section 11 API table. Face login requires the account email in addition to the image (1:1 verification, not 1:N identification); failed attempt counters are in-memory and per instance, so they reset on restart and are not shared between backend replicas; `audit_logs` maps `user_id`/`application_id` as plain UUID columns without database FK constraints. The frontend stores the JWT in `localStorage` (prototype trade-off). The frontend passes lint and a production build, but the camera, enrollment and face-login flows were not exercised in a real browser (none is available in this environment), so those Phase 6 items remain `[~]` in the checklist. Connected applications and the developer portal UI are not implemented yet (applications are managed through the API). The third-party browser redirect flow through `/authorize` and the demo client was not exercised in a real browser, so Phase 7 verification remains `[~]`. The demo client stores the exchanged access token only in page memory. The end-to-end script covers the server-side integration flow, but no browser is available here, so camera, face login and the `/authorize` redirect are verified only by build and HTTP checks.
 
-**Next Recommended Action:** Phase 8 — Testing and Finalization: end-to-end test coverage, README launch instructions, final project review
+**Next Recommended Action:** optional manual browser pass over camera, face login and the `/authorize` redirect; developer portal and connected-applications UI remain future work
 
 **Last Updated:** 2026-12-09
 
